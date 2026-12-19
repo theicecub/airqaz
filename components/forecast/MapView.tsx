@@ -1,0 +1,209 @@
+"use client"
+import MapGL, { Marker, NavigationControl, Source, Layer } from "react-map-gl/maplibre"
+import type { StyleSpecification } from "maplibre-gl"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { useMemo, useState, useEffect } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import { air, concentration } from "@/lib/aqi"
+import type { Latest, City } from "@/lib/contracts"
+import { nameOf } from "@/lib/query"
+import { number } from "@/lib/format"
+import { interpolate, type Sample } from "@/lib/forecast"
+import { categoryIcons } from "../shared/Reading"
+type Props = {
+  city: City
+  stations: Latest[]
+  values: Record<number, number>
+  selected: number
+  choose: (id: number) => void
+  heat: boolean
+}
+function raster(samples: Sample[]) {
+  if (!samples.length) return
+  const canvas = document.createElement("canvas")
+  const n = 112
+  canvas.width = canvas.height = n
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return
+  const xs = samples.map((p) => p.lon),
+    ys = samples.map((p) => p.lat)
+  const left = Math.min(...xs) - 0.05,
+    right = Math.max(...xs) + 0.05,
+    top = Math.max(...ys) + 0.03,
+    bottom = Math.min(...ys) - 0.03
+  const styles = getComputedStyle(document.documentElement)
+  const colors = new Map<string, string>()
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const pm = interpolate(
+        samples,
+        top + ((bottom - top) * y) / n,
+        left + ((right - left) * x) / n,
+      )
+      if (pm === null) continue
+      const key = air(pm).category
+      if (!colors.has(key)) colors.set(key, styles.getPropertyValue("--" + key))
+      ctx.fillStyle = colors.get(key)!
+      ctx.globalAlpha = Math.min(1, Math.min(x, y, n - x - 1, n - y - 1) / 12)
+      ctx.fillRect(x, y, 1, 1)
+    }
+  return {
+    url: canvas.toDataURL(),
+    coordinates: [
+      [left, top],
+      [right, top],
+      [right, bottom],
+      [left, bottom],
+    ] as [[number, number], [number, number], [number, number], [number, number]],
+  }
+}
+export default function MapView({ city, stations, values, selected, choose, heat }: Props) {
+  const t = useTranslations(),
+    l = useLocale()
+  const [failed, setFailed] = useState(false)
+  const [gl, setGl] = useState<boolean>()
+  useEffect(() => {
+    setGl(Boolean(document.createElement("canvas").getContext("webgl2")))
+  }, [])
+  const style = useMemo<StyleSpecification>(
+    () => ({
+      version: 8,
+      sources: {
+        osm: {
+          type: "raster",
+          tiles: [
+            process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          ],
+          tileSize: 256,
+          attribution: `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t("forecast.osm")}</a>`,
+        },
+      },
+      layers: [
+        {
+          id: "base",
+          type: "raster",
+          source: "osm",
+          paint: { "raster-saturation": -0.65, "raster-opacity": 0.84 },
+        },
+      ],
+    }),
+    [t],
+  )
+  const layer = useMemo(
+    () =>
+      heat
+        ? raster(
+            stations
+              .filter((s) => values[s.id] != null)
+              .map((s) => ({ ...s, value: values[s.id] })),
+          )
+        : undefined,
+    [heat, values, stations],
+  )
+  const state = useMemo(() => {
+    const x = stations.map((s) => s.lon),
+      y = stations.map((s) => s.lat)
+    const mobile = window.innerWidth <= 800
+    if (stations.length < 2)
+      return {
+        latitude: stations[0]?.lat ?? city.lat,
+        longitude: stations[0]?.lon ?? city.lon,
+        zoom: 11,
+      }
+    return {
+      bounds: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] as [
+        number,
+        number,
+        number,
+        number,
+      ],
+      fitBoundsOptions: {
+        maxZoom: 13,
+        padding: {
+          top: mobile ? 81 : 104,
+          right: mobile ? 56 : 80,
+          left: 48,
+          bottom: mobile ? 187 : 211,
+        },
+      },
+    }
+  }, [city, stations])
+  return (
+    <div className="basemap" role="region" aria-label={t("forecast.map")}>
+      {gl && (
+        <MapGL
+          key={stations.length}
+          initialViewState={state}
+          locale={{
+            "Map.Title": t("forecast.map"),
+            "Marker.Title": t("common.station"),
+            "NavigationControl.ZoomIn": t("mapUi.zoomIn"),
+            "NavigationControl.ZoomOut": t("mapUi.zoomOut"),
+            "AttributionControl.ToggleAttribution": t("mapUi.attribution"),
+          }}
+          mapStyle={style}
+          onError={() => setFailed(true)}
+          onSourceData={(e) => {
+            if (e.sourceId === "osm" && e.sourceDataType === "content" && e.isSourceLoaded)
+              setFailed(false)
+          }}
+          dragRotate={false}
+          pitchWithRotate={false}
+          maxZoom={18}
+          attributionControl={{ compact: true }}
+        >
+          <NavigationControl showCompass={false} position="top-right" />
+          {layer && (
+            <Source id="interpolation" type="image" {...layer}>
+              <Layer type="raster" id="idw" paint={{ "raster-opacity": 0.57 }} />
+            </Source>
+          )}
+          {stations.map((s) => {
+            const pm = values[s.id]
+            if (pm == null) return null
+            const { category, aqi, color } = air(pm)
+            const label = [
+              nameOf(s, l),
+              number(l, aqi) + " " + t("common.aqi"),
+              number(l, concentration(pm), 1) + " " + t("common.unit"),
+              t("categories." + category),
+            ].join(" · ")
+            const Icon = categoryIcons[category]
+            return (
+              <Marker
+                key={s.id}
+                ref={(marker) => {
+                  // MapLibre adds an interactive role around our native button.
+                  const el = marker?.getElement()
+                  el?.removeAttribute("role")
+                  el?.removeAttribute("aria-label")
+                  el?.removeAttribute("tabindex")
+                }}
+                latitude={s.lat}
+                longitude={s.lon}
+                style={{ zIndex: selected === s.id ? 3 : 1 }}
+              >
+                <button
+                  className={`pin ${category}`}
+                  aria-pressed={selected === s.id}
+                  title={label}
+                  aria-label={label}
+                  onClick={() => choose(s.id)}
+                  style={{ backgroundColor: color }}
+                >
+                  {number(l, aqi)}
+                  <Icon size={15} />
+                </button>
+              </Marker>
+            )
+          })}
+        </MapGL>
+      )}
+      {(failed || gl === false) && (
+        <p className="map-error card small" role="status">
+          {t(gl ? "mapUi.noTiles" : "forecast.tileError")}
+        </p>
+      )}
+    </div>
+  )
+}

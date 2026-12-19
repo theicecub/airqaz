@@ -1,0 +1,114 @@
+.history {
+  padding-block: 48px;
+  --chart-max: #bd511e;
+}
+[data-theme="dark"] .history {
+  --chart-max: #ff935e;
+}
+.history h1 {
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  margin-bottom: 28px;
+}
+.history h2 {
+  font-size: 1.45rem;
+}
+.history > .card {
+  padding: clamp(16px, 3vw, 32px);
+  margin-block: 24px;
+}
+.pickers,
+.range,
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+  margin-block: 16px;
+}
+.range label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.range .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.compare {
+  justify-content: space-around;
+}
+.heat-scroll {
+  overflow: auto;
+  max-height: 550px;
+}
+.heat-scroll table {
+  border-spacing: 3px;
+  border-collapse: separate;
+  width: 100%;
+  font-size: 0.8125rem;
+}
+.heat-scroll th {
+  height: 30px;
+  font-weight: 500;
+  white-space: nowrap;
+  padding-inline: 3px;
+  background: var(--surface);
+  color: var(--sub);
+}
+.heat-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  z-index: 1;
+}
+.heat-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.heat-scroll td {
+  border-radius: 4px;
+  background: var(--bg);
+  min-width: 30px;
+}
+.heat-scroll button {
+  display: block;
+  border-radius: 4px;
+  height: 30px;
+  width: 100%;
+}
+.heat-scroll button:hover {
+  outline: 2px solid var(--text);
+}
+.series:before {
+  content: "";
+  width: 18px;
+  display: inline-block;
+  border-bottom: 3px solid var(--accent);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.series.max:before {
+  border-color: var(--chart-max);
+  border-bottom-style: dashed;
+}
+@media (max-width: 620px) {
+  .range,
+  .pickers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .range button {
+    grid-column: span 2;
+  }
+  .range input {
+    width: 100%;
+    font-size: 0.85rem !important;
+    padding-inline: 6px !important;
+  }
+  .history {
+    padding-block: 28px;
+  }
+}

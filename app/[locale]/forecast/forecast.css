@@ -1,0 +1,358 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr clamp(400px, 35vw, 540px);
+  height: calc(100dvh - var(--header) - var(--banner));
+  position: relative;
+  overflow: hidden;
+}
+.map-pane,
+.panel {
+  min-width: 0;
+  position: relative;
+}
+.basemap {
+  position: absolute;
+  inset: 0;
+  background: var(--soft);
+}
+.maplibregl-map {
+  font-family: inherit !important;
+}
+[data-theme="dark"] .maplibregl-canvas {
+  filter: brightness(0.68) saturate(0.75);
+}
+.maplibregl-ctrl-top-right {
+  top: 65px !important;
+}
+.maplibregl-ctrl-bottom-right {
+  color: #111827;
+}
+.map-controls,
+.timeline,
+.map-error {
+  position: absolute;
+  z-index: 5;
+  left: 24px;
+  right: 24px;
+}
+.map-controls {
+  top: 20px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.map-controls > * {
+  pointer-events: auto;
+  box-shadow: 0 3px 12px #05245014;
+}
+.map-controls select {
+  font-weight: 600;
+  width: min(34%, 200px);
+}
+.switch {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+}
+.switch button,
+.groups button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.switch button[aria-pressed="true"],
+.groups button[aria-selected="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.timeline {
+  max-width: 680px;
+  margin: auto;
+  bottom: 36px;
+  padding: 16px 26px 12px;
+  box-shadow: 0 6px 20px #0b355017;
+  font-size: 0.875rem;
+}
+.moment,
+.ticks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.moment {
+  margin: 0 -6px;
+  flex-wrap: wrap;
+}
+.moment svg,
+.ticks button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.timeline input {
+  width: 100%;
+  margin: 10px auto 0;
+  display: block;
+  accent-color: var(--accent);
+  height: 24px;
+  cursor: pointer;
+}
+.ticks {
+  margin-inline: -10px;
+  font-weight: 600;
+  color: var(--sub);
+}
+.ticks button {
+  min-height: 32px;
+}
+.map-error {
+  top: 80px;
+  right: auto;
+  max-width: 28%;
+  padding: 10px;
+}
+.pin {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 43px;
+  min-width: 43px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 2px 6px #0a244544;
+  color: #081728;
+  font-size: 15px;
+  font-weight: 700;
+  transition:
+    background-color 0.3s,
+    transform 0.2s;
+  position: relative;
+}
+.pin svg {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  color: #111827;
+  background: white;
+  border-radius: 100%;
+  padding: 1px;
+}
+.pin.unhealthy,
+.pin.very,
+.pin.hazardous {
+  color: white;
+}
+.pin.unhealthy {
+  text-shadow: 0 1px 2px #451313;
+  background-image: linear-gradient(#0002, #0002);
+}
+.pin[aria-pressed="true"] {
+  outline: 3px solid #0b6bcb;
+  transform: scale(1.16);
+}
+.pin:hover {
+  transform: scale(1.2);
+}
+.panel {
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  min-height: 0;
+}
+.handle {
+  display: none;
+}
+.panel-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.panel-content section {
+  padding: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-content select {
+  font-weight: 600;
+  font-size: 1.1rem;
+  max-width: 83%;
+  padding-left: 10px;
+}
+.panel-content [role="alert"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--sensitive) 20%, var(--surface));
+  padding: 8px;
+  display: block;
+  margin-top: 12px;
+  border-radius: 8px;
+}
+.highlight {
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 12px;
+}
+.band-key {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  width: 22px;
+  border-block: 1px solid var(--accent);
+  height: 12px;
+}
+.strip {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  margin: 4px 16px 0 34px;
+  border-radius: 4px;
+}
+.strip span {
+  flex: 1;
+}
+.driver {
+  margin-top: 14px;
+}
+.driver span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.driver p {
+  margin-top: 5px;
+}
+.groups {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.groups button {
+  border: 1px solid var(--line);
+  font-size: 0.875rem;
+  padding: 6px 10px;
+}
+@media (max-width: 800px) {
+  .dashboard {
+    display: block;
+    min-height: 500px;
+  }
+  .map-pane {
+    height: calc(100% - min(var(--sheet), 46%) + 18px);
+  }
+  .panel {
+    position: absolute;
+    bottom: 0;
+    inset-inline: 0;
+    height: var(--sheet);
+    border-radius: 18px 18px 0 0;
+    z-index: 8;
+    box-shadow: 0 -6px 24px #17324e14;
+    overflow: hidden;
+  }
+  .handle {
+    display: grid;
+    place-items: center;
+    min-height: 30px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .handle span {
+    width: 54px;
+    height: 5px;
+    background: var(--line);
+    border-radius: 6px;
+  }
+  .panel-content section {
+    padding: 18px;
+  }
+  .panel-content section:first-child {
+    padding-top: 2px;
+  }
+  .timeline {
+    left: 10px;
+    right: 10px;
+    padding: 10px 18px 6px;
+    bottom: 49px;
+    font-size: 0.8125rem;
+  }
+  .timeline input {
+    margin-top: 4px;
+  }
+  .map-controls {
+    left: 10px;
+    right: 10px;
+    top: 10px;
+    gap: 6px;
+  }
+  .map-controls select {
+    width: 32%;
+    font-size: 0.875rem !important;
+  }
+  .switch button {
+    padding: 8px;
+    font-size: 0.8125rem;
+  }
+  .switch svg {
+    display: none;
+  }
+  .maplibregl-ctrl-bottom-right {
+    bottom: 14px !important;
+  }
+  .pin {
+    height: 31px;
+    min-width: 31px;
+    font-size: 13px;
+  }
+  .map-error {
+    top: 64px;
+    left: 10px;
+    padding: 6px;
+    font-size: 0.8rem;
+  }
+  .maplibregl-ctrl-top-right {
+    top: 50px !important;
+  }
+  .moment {
+    gap: 3px;
+  }
+  .ticks button {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 410px) {
+  .switch button {
+    padding: 8px 5px;
+  }
+  .map-controls select {
+    padding-left: 6px !important;
+    padding-right: 24px !important;
+  }
+  .timeline .moment {
+    font-size: 0.76rem;
+  }
+}
+@media (max-width: 800px) {
+  .pin[aria-pressed="true"] {
+    transform: scale(1.03);
+    outline-width: 2px;
+  }
+  .pin svg {
+    height: 13px;
+    width: 13px;
+  }
+  .panel-content section:first-child .text-5xl {
+    font-size: 2.5rem;
+  }
+}
