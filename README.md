@@ -1,6 +1,6 @@
 # AirQaz
 
-A mobile-first Next.js 15 web app for hourly PM2.5 forecasts in Kazakhstan. The default experience is a deterministic Astana winter simulation. **Do not use the simulated readings, advice or forecasts for health decisions.** No live feed, training service, Telegram bot or account system is included.
+A mobile-first Next.js 15 web app for hourly PM2.5 forecasts in Kazakhstan. The default experience is a deterministic winter simulation for Astana, Almaty and Karaganda. **Do not use the simulated readings, advice or forecasts for health decisions.** No live feed, training service, Telegram bot or account system is included.
 
 ## Run locally
 
@@ -14,34 +14,34 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000) for Kazakh. Explicit routes start with `/kk`, `/ru` or `/en`. The language cookie controls subsequent visits to `/`. The theme follows the operating system until the toggle records a preference in local storage. Use [the glyph page](http://localhost:3000/dev/glyphs) during development to check the four font weights. It returns 404 in production.
 
-| Path after locale | Page                                                                  |
-| ----------------- | --------------------------------------------------------------------- |
-| `/`               | Overview, first available Astana station and 08:00 local tomorrow     |
-| `/forecast`       | Station map, forecast, uncertainty, drivers and group-specific advice |
-| `/history`        | Station observations, heatmap, daily summaries and CSV                |
-| `/methodology`    | Planned modeling approach, evaluation and EPA scale                   |
-| `/about`          | Sources, licenses, privacy and contact                                |
+| Path after locale | Page                                                                            |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `/`               | Overview, first available station of the selected city and 08:00 local tomorrow |
+| `/forecast`       | Station map, forecast, uncertainty, drivers and group-specific advice           |
+| `/history`        | Station observations, heatmap, daily summaries and CSV                          |
+| `/methodology`    | Planned modeling approach, evaluation and EPA scale                             |
+| `/about`          | Sources, licenses, privacy and contact                                          |
 
 Change `APP_NAME` in `config/site.ts` to rename the interface. The name is passed into messages as a parameter. Copy lives in `messages/{kk,ru,en}.json`. Review the `REVIEW_KK` marker on the methodology page with a Kazakh speaker before public release. The three winter-smog statistics stay hidden until each corresponding entry in `config/sources.ts` has both a value and a source URL. Source and license placeholders are in the About messages.
 
 ## Environment
 
-| Variable                    | Meaning                                                                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATA_PROVIDER`             | `mock` by default, or `db`. Rebuild when switching because pages with the banner are prerendered. A mode mismatch between the API and the page fails closed.                   |
-| `DATABASE_URL`              | Server-only Postgres URL. Use the provider's TLS connection string for hosted databases.                                                                                       |
-| `ASTANA_TIMEZONE`           | IANA zone for the demo and initial seed. Existing database rows take priority in database mode.                                                                                |
-| `NEXT_PUBLIC_SITE_URL`      | Absolute origin without a trailing slash for canonical URLs, hreflang, OpenGraph and sitemap.                                                                                  |
-| `NEXT_PUBLIC_TILE_URL`      | Optional OSM raster template with `{z}/{x}/{y}`. Defaults to https://tile.openstreetmap.org/{z}/{x}/{y}.png. Check usage terms and adjust attribution when changing suppliers. |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | Public contact address. Until set, the footer points to the About placeholder.                                                                                                 |
-| `NEXT_PUBLIC_GITHUB_URL`    | Public repository URL. Until set, the footer points to the About placeholder.                                                                                                  |
+| Variable                                                   | Meaning                                                                                                                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATA_PROVIDER`                                            | `mock` by default, or `db`. Rebuild when switching because pages with the banner are prerendered. A mode mismatch between the API and the page fails closed.                   |
+| `DATABASE_URL`                                             | Server-only Postgres URL. Use the provider's TLS connection string for hosted databases.                                                                                       |
+| `ASTANA_TIMEZONE`, `ALMATY_TIMEZONE`, `KARAGANDA_TIMEZONE` | IANA zone for the demo and initial seed. Existing database rows take priority in database mode.                                                                                |
+| `NEXT_PUBLIC_SITE_URL`                                     | Absolute origin without a trailing slash for canonical URLs, hreflang, OpenGraph and sitemap.                                                                                  |
+| `NEXT_PUBLIC_TILE_URL`                                     | Optional OSM raster template with `{z}/{x}/{y}`. Defaults to https://tile.openstreetmap.org/{z}/{x}/{y}.png. Check usage terms and adjust attribution when changing suppliers. |
+| `NEXT_PUBLIC_CONTACT_EMAIL`                                | Public contact address. Until set, the footer points to the About placeholder.                                                                                                 |
+| `NEXT_PUBLIC_GITHUB_URL`                                   | Public repository URL. Until set, the footer points to the About placeholder.                                                                                                  |
 
 Use a current IANA database. [IANA 2024a](https://www.iana.org/time-zones/releases/2024a) updated Kazakhstan’s transition on 1 March 2024. The [Astana identifier](https://time.is/Astana) remains `Asia/Almaty`. The application uses UTC instants in storage and on the wire. It formats local dates from `cities.timezone` with `Intl`. A regression test covers the repeated local hour. No fixed offset is assumed.
 
 ## Postgres and real measurements
 
 1. For local Postgres, keep the example URL and run the commands below. A hosted Neon or Supabase database can use the same migration and seed commands without Docker. Use a direct connection for migrations and an appropriate pooled connection for the deployed application.
-2. The seed creates Astana if absent. It never creates synthetic observations, stations or predictions. Add verified station coordinates and names for each city. Add further cities by inserting a `cities` row with a unique lowercase slug, names, coordinates and IANA time zone, followed by its `stations` rows. No application changes are necessary for another city in the dashboard or history.
+2. Run `pnpm db:seed` on both new and existing installations to insert missing rows for Astana, Almaty and Karaganda. Existing rows and city IDs are preserved. It never creates synthetic observations, stations or predictions. Add verified station coordinates and names for each city. Add further cities by inserting a `cities` row with a unique lowercase slug, names, coordinates and IANA time zone, followed by its `stations` rows. No application changes are necessary for another city in the dashboard or history.
 3. Ingest quality-controlled hourly rows into `observations` with `station_id`, UTC `ts`, nonnegative `pm25` in µg/m³ and a `quality_flag`. Optional fields are `pm10`, `temp`, `humidity` and `wind_speed`. The reader excludes flags `invalid` and `synthetic`. It ignores inactive stations. Keep demo fixtures out of production entirely.
 4. Publish forecast runs and actual evaluation rows using the contract below. The web process only requires read access to the six tables. Keep ingestion credentials separate.
 5. Set `DATA_PROVIDER=db`, restart development or rebuild production, and verify `demo: false` in the API and the absence of a demo banner. Missing rows produce explicit empty states. Database errors return 503 without falling back to fabricated values. Confirm data licensing, update source and contact details, verify regional terminology, and check model metrics before offering the service publicly.
@@ -78,7 +78,13 @@ The [complete JSON fixture and field mapping](ml/README.md) are validated by a u
 | `drivers`                                  | Unique `driver_key` values from `low_wind`, `wind`, `inversion`, `heating` with `direction` up or down and `strength` between 0 and 1   |
 | Each `model_metrics` item                  | `model_version`, `horizon_h`, `mae`, `rmse`, `mae_persistence`, nullable `event_f1` and UTC `evaluated_at`                              |
 
-The deterministic mock provides nine stations and a rolling 336 hours of history. It uses local winter diurnal cycles, calm spells and seeded station variation. It publishes no skill scores. The dashboard uses latest observations at Now, and median forecasts at future horizons. IDW uses inverse squared distance and conveys an estimate between stations. The ventilation recommendation picks the lowest future hourly median within 24 hours. Values over AQI 100 trigger a caution. Stale forecasts older than six hours do not produce a ventilation recommendation. The history picker starts at 14 calendar dates. Repeated hours share one averaged heatmap cell while CSV keeps original instants. The comparison uses the last seven complete calendar dates and corresponding dates a year earlier when all days are represented.
+The deterministic mock provides nine stations per city (27 total) and a rolling 336 hours of history per station. It uses local winter diurnal cycles, calm spells and seeded station variation. It publishes no skill scores. The dashboard uses latest observations at Now, and median forecasts at future horizons. IDW uses inverse squared distance and conveys an estimate between stations. The ventilation recommendation picks the lowest future hourly median within 24 hours. Values over AQI 100 trigger a caution. Stale forecasts older than six hours do not produce a ventilation recommendation. The history picker starts at 14 calendar dates. Repeated hours share one averaged heatmap cell while CSV keeps original instants. The comparison uses the last seven complete calendar dates and corresponding dates a year earlier when all days are represented.
+
+## City selection and map limits
+
+Choose a city on the landing, forecast or history page. The `city` query parameter follows the selection between pages. The default is Astana. Try `/ru/forecast?city=almaty&station=101&h=24` or `/kk/forecast?city=karaganda&station=201&h=12` in demo mode. The mock station IDs are 1–9, 101–109 and 201–209. City names and time zones for the demo and seed live in `config/cities.ts`. In database mode the running application uses city and station rows directly.
+
+The heat layer uses a circular extent in Web Mercator with an opacity fade at the edge. The viewport center is clamped to Kazakhstan’s outline during panning and zooming. An opaque layer hides areas outside the country, including portions of the heat layer beyond the boundary. World copies and map pitch are disabled. The bundled outline uses the exterior rings of KAZ from [Natural Earth, 1:10m Admin 0 Countries](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_admin_0_countries.geojson), rounded to five decimal places. This generalized public-domain cartographic outline is intended for navigation, with approximate alignment at high zoom.
 
 ## Verification
 

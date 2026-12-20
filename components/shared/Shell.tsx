@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useLocale, useTranslations } from "next-intl"
 import { usePathname } from "next/navigation"
-import Link from "next/link"
+import { CityLink as Link } from "./CityNavigation"
 import { useState, useEffect } from "react"
 import { Globe2, Menu, Moon, Sun, X, ChevronDown, WifiOff } from "lucide-react"
 import { APP_NAME, routes } from "@/config/site"

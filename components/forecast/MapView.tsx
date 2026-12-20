@@ -1,6 +1,6 @@
 "use client"
 import MapGL, { Marker, NavigationControl, Source, Layer } from "react-map-gl/maplibre"
-import type { StyleSpecification } from "maplibre-gl"
+import { LngLat, type StyleSpecification } from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { useMemo, useState, useEffect } from "react"
 import { useLocale, useTranslations } from "next-intl"
@@ -10,6 +10,8 @@ import { nameOf } from "@/lib/query"
 import { number } from "@/lib/format"
 import { interpolate, type Sample } from "@/lib/forecast"
 import { categoryIcons } from "../shared/Reading"
+import { countryBounds, outsideCountry, restrictCenter } from "@/lib/kazakhstan"
+import { heatExtent, heatOpacity, latitude } from "@/lib/map-geometry"
 type Props = {
   city: City
   stations: Latest[]
@@ -19,43 +21,33 @@ type Props = {
   heat: boolean
 }
 function raster(samples: Sample[]) {
-  if (!samples.length) return
+  const extent = heatExtent(samples)
+  if (!extent) return
+  const { cx, cy, radius, coordinates } = extent
   const canvas = document.createElement("canvas")
-  const n = 112
+  const n = 192
   canvas.width = canvas.height = n
   const ctx = canvas.getContext("2d")
   if (!ctx) return
-  const xs = samples.map((p) => p.lon),
-    ys = samples.map((p) => p.lat)
-  const left = Math.min(...xs) - 0.05,
-    right = Math.max(...xs) + 0.05,
-    top = Math.max(...ys) + 0.03,
-    bottom = Math.min(...ys) - 0.03
   const styles = getComputedStyle(document.documentElement)
   const colors = new Map<string, string>()
-  for (let y = 0; y < n; y++)
+  for (let y = 0; y < n; y++) {
+    const dy = 1 - (2 * (y + 0.5)) / n
+    const lat = latitude(cy + radius * dy)
     for (let x = 0; x < n; x++) {
-      const pm = interpolate(
-        samples,
-        top + ((bottom - top) * y) / n,
-        left + ((right - left) * x) / n,
-      )
+      const dx = (2 * (x + 0.5)) / n - 1
+      const opacity = heatOpacity(dx, dy)
+      if (!opacity) continue
+      const pm = interpolate(samples, lat, cx + radius * dx)
       if (pm === null) continue
       const key = air(pm).category
       if (!colors.has(key)) colors.set(key, styles.getPropertyValue("--" + key))
       ctx.fillStyle = colors.get(key)!
-      ctx.globalAlpha = Math.min(1, Math.min(x, y, n - x - 1, n - y - 1) / 12)
+      ctx.globalAlpha = opacity
       ctx.fillRect(x, y, 1, 1)
     }
-  return {
-    url: canvas.toDataURL(),
-    coordinates: [
-      [left, top],
-      [right, top],
-      [right, bottom],
-      [left, bottom],
-    ] as [[number, number], [number, number], [number, number], [number, number]],
   }
+  return { url: canvas.toDataURL(), coordinates }
 }
 export default function MapView({ city, stations, values, selected, choose, heat }: Props) {
   const t = useTranslations(),
@@ -65,16 +57,26 @@ export default function MapView({ city, stations, values, selected, choose, heat
   useEffect(() => {
     setGl(Boolean(document.createElement("canvas").getContext("webgl2")))
   }, [])
+  const minZoom = window.innerWidth <= 800 ? 2.6 : 3.8
+  const constrain = useMemo(
+    () => (point: LngLat, zoom: number) => {
+      const [lon, lat] = restrictCenter(point.lng, point.lat)
+      return { center: new LngLat(lon, lat), zoom: Math.max(minZoom, Math.min(18, zoom)) }
+    },
+    [minZoom],
+  )
   const style = useMemo<StyleSpecification>(
     () => ({
       version: 8,
       sources: {
+        boundary: { type: "geojson", data: outsideCountry, tolerance: 0, maxzoom: 16 },
         osm: {
           type: "raster",
           tiles: [
             process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
           ],
           tileSize: 256,
+          bounds: countryBounds,
           attribution: `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t("forecast.osm")}</a>`,
         },
       },
@@ -84,6 +86,18 @@ export default function MapView({ city, stations, values, selected, choose, heat
           type: "raster",
           source: "osm",
           paint: { "raster-saturation": -0.65, "raster-opacity": 0.84 },
+        },
+        {
+          id: "outside",
+          type: "fill",
+          source: "boundary",
+          paint: { "fill-color": "#e0e9f2", "fill-opacity": 1 },
+        },
+        {
+          id: "outline",
+          type: "line",
+          source: "boundary",
+          paint: { "line-color": "#788fa9", "line-width": 1.4 },
         },
       ],
     }),
@@ -149,13 +163,18 @@ export default function MapView({ city, stations, values, selected, choose, heat
           }}
           dragRotate={false}
           pitchWithRotate={false}
+          maxBounds={countryBounds}
+          transformConstrain={constrain}
+          renderWorldCopies={false}
+          minZoom={minZoom}
+          maxPitch={0}
           maxZoom={18}
           attributionControl={{ compact: true }}
         >
           <NavigationControl showCompass={false} position="top-right" />
           {layer && (
             <Source id="interpolation" type="image" {...layer}>
-              <Layer type="raster" id="idw" paint={{ "raster-opacity": 0.57 }} />
+              <Layer beforeId="outside" type="raster" id="idw" paint={{ "raster-opacity": 0.57 }} />
             </Source>
           )}
           {stations.map((s) => {
@@ -173,10 +192,11 @@ export default function MapView({ city, stations, values, selected, choose, heat
               <Marker
                 key={s.id}
                 ref={(marker) => {
-                  // MapLibre adds an interactive role around our native button.
+                  // Set both attributes before addTo so MapLibre leaves the native
+                  // button as the only named interactive element for this station.
                   const el = marker?.getElement()
-                  el?.removeAttribute("role")
-                  el?.removeAttribute("aria-label")
+                  el?.setAttribute("role", "presentation")
+                  el?.setAttribute("aria-label", "")
                   el?.removeAttribute("tabindex")
                 }}
                 latitude={s.lat}

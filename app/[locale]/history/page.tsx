@@ -3,6 +3,8 @@ import { pageMetadata, type PageProps } from "@/lib/seo"
 import { History } from "@/components/history/History"
 import { Footer } from "@/components/shared/Footer"
 import "./history.css"
+import { Suspense } from "react"
+import { Status } from "@/components/shared/Status"
 export const generateMetadata = pageMetadata("history")
 export default async function Page({ params }: PageProps) {
   setRequestLocale((await params).locale)
@@ -11,7 +13,9 @@ export default async function Page({ params }: PageProps) {
     <>
       <main className="wrap history" id="main">
         <h1>{t("history.title")}</h1>
-        <History />
+        <Suspense fallback={<Status />}>
+          <History />
+        </Suspense>
       </main>
       <Footer />
     </>

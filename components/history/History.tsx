@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
 } from "recharts"
 import { Download } from "lucide-react"
-import { defaultCity } from "@/config/site"
+import { useCity, changeCity } from "../shared/CityNavigation"
 import { useApi } from "@/lib/query"
 import { addDays, mean, daily, interval, csv, dayMs } from "@/lib/history"
 import { number, date, localDay } from "@/lib/format"
@@ -234,17 +234,22 @@ function Range({ zone, station }: { zone: string; station: number }) {
   )
 }
 export function History() {
-  const [slug, setSlug] = useState(defaultCity),
-    [id, setId] = useState(0)
-  const cities = useApi("cities"),
-    city = cities.data?.find((c) => c.slug === slug) ?? cities.data?.[0]
-  const stations = useApi("stations", { city: city?.slug ?? slug }, !!city)
+  const [id, setId] = useState(0)
+  const { cities, city } = useCity()
+  const stations = useApi("stations", { city: city?.slug ?? "" }, !!city)
   const station = stations.data?.find((s) => s.id === id) ?? stations.data?.[0]
   if (!city || !cities.data) return <Status query={cities} empty={cities.isSuccess} />
   return (
     <>
       <div className="pickers">
-        <CityPicker cities={cities.data} city={city} change={setSlug} />
+        <CityPicker
+          cities={cities.data}
+          city={city}
+          change={(slug) => {
+            setId(0)
+            changeCity(slug)
+          }}
+        />
         {station && stations.data ? (
           <StationPicker station={station} stations={stations.data} change={setId} />
         ) : (

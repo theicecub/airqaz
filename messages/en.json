@@ -40,14 +40,14 @@
     "hazardous": "Hazardous"
   },
   "seo": {
-    "home": "Air quality forecast for Astana",
-    "description": "Explore the 48-hour PM2.5 forecast, see when air quality could change and plan outdoor activities in Astana."
+    "home": "Air quality forecasts for Kazakhstan",
+    "description": "Hourly PM2.5 forecasts for Astana, Almaty and Karaganda. Plan outdoor activities and ventilation for the next 48 hours."
   },
   "home": {
-    "city": "Astana, Kazakhstan",
+    "city": "Kazakhstan",
     "title": "Tomorrow’s air,",
     "accent": "known today",
-    "sub": "A 48-hour PM2.5 forecast for Astana. Find the best time to open your windows, go for a run or take the kids outside.",
+    "sub": "A 48-hour PM2.5 forecast for Astana, Almaty and Karaganda. Find the best time to open your windows or head outside.",
     "how": "How it works",
     "tomorrow": "Tomorrow morning",
     "trend": "48-hour outlook",
@@ -191,7 +191,7 @@
     "title": "How the forecast works",
     "intro": "Use the forecast to plan ahead. Conditions can change, so check the latest measurements before going outside.",
     "plan": "The following method is planned for the prediction pipeline. The demo uses a reproducible winter simulation, with no trained model or measured accuracy.",
-    "sources": "Hourly monitoring stations supply particle readings. Weather observations and forecasts provide context. The landing page uses the first available station in Astana. It does not average the whole city.",
+    "sources": "Hourly monitoring stations supply particle readings. Weather observations and forecasts provide context. The landing page shows the first available station in the selected city. Conditions can vary by neighbourhood.",
     "features": "What the model uses",
     "inputs": "Recent PM2.5 values show how quickly pollution is changing. Wind, temperature and the heating season help explain those changes. A low atmospheric boundary layer can signal trapped air, but it cannot confirm an inversion on its own.",
     "model": "Model and uncertainty",
@@ -212,13 +212,14 @@
     "summary": "At {h}, MAE is {mae} and RMSE is {rmse} {unit}."
   },
   "about": {
-    "intro": "{name} helps people in Kazakhstan plan walks, school activities and ventilation around expected changes in air quality. We’re starting with Astana.",
+    "intro": "{name} helps residents of Astana, Almaty and Karaganda choose when to go outside, hold outdoor classes or open the windows.",
     "sources": "Data and licenses",
     "stations": "Station operators and licenses",
     "weather": "Weather provider and license",
     "osm": "OpenStreetMap · ODbL",
     "privacy": "Privacy",
-    "privacyText": "No accounts or personal tracking. A cookie remembers your language and your browser stores the theme. We use no analytics. If added later, they will be anonymous. The map requests tiles from an external provider, which receives your IP address."
+    "privacyText": "No accounts or personal tracking. A cookie remembers your language and your browser stores the theme. We use no analytics. If added later, they will be anonymous. The map requests tiles from an external provider, which receives your IP address.",
+    "boundary": "Country outline · Natural Earth (public domain)"
   },
   "mapUi": {
     "zoomIn": "Zoom in",

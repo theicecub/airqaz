@@ -27,6 +27,11 @@ export default async function About({ params }: PageProps) {
                 {t("about.osm")}
               </a>
             </li>
+            <li>
+              <a className="link" href="https://www.naturalearthdata.com/about/terms-of-use/">
+                {t("about.boundary")}
+              </a>
+            </li>
           </ul>
         </section>
         <section>

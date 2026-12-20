@@ -1,5 +1,8 @@
 import { setRequestLocale, getTranslations } from "next-intl/server"
 import Link from "next/link"
+import { CityLink, HomeCity } from "@/components/shared/CityNavigation"
+import { Suspense } from "react"
+import { Status } from "@/components/shared/Status"
 import {
   Antenna,
   ChartSpline,
@@ -49,23 +52,34 @@ export default async function Home({ params }: PageProps) {
               <Skyline />
               <div className="place">
                 <MapPin size={17} />
-                {t("city")}
+                <Suspense>
+                  <HomeCity />
+                </Suspense>
+                <span>{t("city")}</span>
               </div>
               <h1>
                 {t("title")} <span>{t("accent")}</span>
               </h1>
               <p>{t("sub")}</p>
               <div className="actions">
-                <Link prefetch={false} className="btn primary" href={`/${locale}/forecast`}>
+                <CityLink prefetch={false} className="btn primary" href={`/${locale}/forecast`}>
                   {nav("open")}
-                </Link>
+                </CityLink>
                 <a className="btn" href="#how">
                   <CircleHelp size={18} />
                   {t("how")}
                 </a>
               </div>
             </div>
-            <Widget />
+            <Suspense
+              fallback={
+                <div className="widget card">
+                  <Status />
+                </div>
+              }
+            >
+              <Widget />
+            </Suspense>
           </div>
         </section>
         {stats.length > 0 && (

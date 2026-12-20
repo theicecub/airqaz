@@ -5,3 +5,4 @@ drizzle
 next-env.d.ts
 playwright-report
 test-results
+config/kazakhstan.json

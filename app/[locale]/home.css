@@ -390,3 +390,23 @@ details[open] svg {
     padding: 16px;
   }
 }
+.place select:not(.lang select) {
+  color: inherit;
+  cursor: pointer;
+  min-height: 36px;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 4px 26px 4px 4px;
+  background-color: transparent;
+  border: 0;
+  background-position: right 4px center;
+}
+.place select option {
+  color: var(--text);
+  background: var(--surface);
+}
+.place span {
+  border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  padding-left: 12px;
+  margin-left: 3px;
+}

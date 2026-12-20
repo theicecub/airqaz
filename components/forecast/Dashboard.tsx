@@ -10,6 +10,7 @@ import { useApi } from "@/lib/query"
 import { date, number, stamp } from "@/lib/format"
 import { horizons } from "@/lib/forecast"
 import { defaultCity } from "@/config/site"
+import { useCity } from "../shared/CityNavigation"
 import { Panel } from "./Panel"
 import { Reading } from "../shared/Reading"
 const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => <Status /> })
@@ -20,9 +21,7 @@ export function Dashboard() {
   const [heat, setHeat] = useState(false)
   const [height, setHeight] = useState(31)
   const drag = useRef<{ y: number; height: number } | null>(null)
-  const cities = useApi("cities")
-  const city =
-    cities.data?.find((c) => c.slug === (search.get("city") || defaultCity)) ?? cities.data?.[0]
+  const { cities, city } = useCity()
   const slug = city?.slug ?? defaultCity
   const h = Number(search.get("h"))
   const index = Math.max(0, horizons.indexOf(h))
@@ -70,7 +69,7 @@ export function Dashboard() {
           heat={heat}
         />
         <div className="map-controls">
-          <CityPicker cities={cities.data} city={city} change={(slug) => update(0, 0, slug)} />
+          <CityPicker cities={cities.data} city={city} change={(slug) => update(0, hour, slug)} />
           <div className="switch card">
             <button aria-pressed={!heat} onClick={() => setHeat(false)}>
               <MapPin size={16} />

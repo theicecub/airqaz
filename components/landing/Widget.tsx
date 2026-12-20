@@ -2,7 +2,7 @@
 import { MapPin, Sunrise, Wind } from "lucide-react"
 import { useTranslations, useLocale } from "next-intl"
 import { useApi, nameOf } from "@/lib/query"
-import { defaultCity } from "@/config/site"
+import { useCity } from "../shared/CityNavigation"
 import { date, HOUR, localDay, localHour, number } from "@/lib/format"
 import { air, concentration } from "@/lib/aqi"
 import { Status } from "../shared/Status"
@@ -70,9 +70,8 @@ function Trend({ hours }: { hours: Point[] }) {
 export function Widget() {
   const t = useTranslations(),
     l = useLocale()
-  const cities = useApi("cities"),
-    city = cities.data?.find((c) => c.slug === defaultCity)
-  const stations = useApi("stations", { city: defaultCity })
+  const { cities, city } = useCity()
+  const stations = useApi("stations", { city: city?.slug ?? "" }, !!city)
   const station = stations.data?.find((s) => s.latest)
   const prediction = useApi("forecast", { station: station?.id ?? 0 }, !!station)
   const ref = useRef<HTMLDivElement>(null)
