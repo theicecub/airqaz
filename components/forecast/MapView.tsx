@@ -1,8 +1,8 @@
 "use client"
-import MapGL, { Marker, NavigationControl, Source, Layer } from "react-map-gl/maplibre"
+import MapGL, { type MapRef, Marker, NavigationControl, Source, Layer } from "react-map-gl/maplibre"
 import { LngLat, type StyleSpecification } from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
-import { useMemo, useState, useEffect } from "react"
+import { useMemo, useState, useEffect, useRef, useLayoutEffect } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { air, concentration } from "@/lib/aqi"
 import type { Latest, City } from "@/lib/contracts"
@@ -11,7 +11,14 @@ import { number } from "@/lib/format"
 import { interpolate, type Sample } from "@/lib/forecast"
 import { categoryIcons } from "../shared/Reading"
 import { countryBounds, outsideCountry, restrictCenter } from "@/lib/kazakhstan"
-import { heatExtent, heatOpacity, latitude } from "@/lib/map-geometry"
+import {
+  cityFrame,
+  clampCity,
+  type Viewbox,
+  heatExtent,
+  heatOpacity,
+  latitude,
+} from "@/lib/map-geometry"
 type Props = {
   city: City
   stations: Latest[]
@@ -20,9 +27,8 @@ type Props = {
   choose: (id: number) => void
   heat: boolean
 }
-function raster(samples: Sample[]) {
-  const extent = heatExtent(samples)
-  if (!extent) return
+function raster(samples: Sample[], extent: NonNullable<ReturnType<typeof heatExtent>>) {
+  if (samples.length < 2) return
   const { cx, cy, radius, coordinates } = extent
   const canvas = document.createElement("canvas")
   const n = 192
@@ -57,13 +63,57 @@ export default function MapView({ city, stations, values, selected, choose, heat
   useEffect(() => {
     setGl(Boolean(document.createElement("canvas").getContext("webgl2")))
   }, [])
-  const minZoom = window.innerWidth <= 800 ? 2.6 : 3.8
+  const container = useRef<HTMLDivElement>(null)
+  const map = useRef<MapRef>(null)
+  const [box, setBox] = useState<Viewbox>()
+  useLayoutEffect(() => {
+    const root = container.current!
+    const controls = root.parentElement!.querySelector(".map-controls")!
+    const timeline = root.parentElement!.querySelector(".timeline")!
+    const measure = () => {
+      const rect = root.getBoundingClientRect()
+      const top = Math.ceil(controls.getBoundingClientRect().bottom - rect.top) + 10
+      const bottom = Math.ceil(rect.bottom - timeline.getBoundingClientRect().top) + 10
+      if (rect.width > 0 && rect.height > top + bottom + 32)
+        setBox({
+          width: rect.width,
+          height: rect.height,
+          top,
+          bottom,
+          side: Math.min(48, Math.floor(rect.width * 0.11)),
+        })
+    }
+    const observer = new ResizeObserver(measure)
+    for (const e of [root, controls, timeline]) observer.observe(e)
+    measure()
+    return () => observer.disconnect()
+  }, [])
+  const area = useMemo(
+    () =>
+      heatExtent(
+        (stations.length ? stations : [city]).map((s) => ({ lat: s.lat, lon: s.lon, value: 0 })),
+      )!,
+    [city, stations],
+  )
+  const frame = useMemo(() => (box ? cityFrame(area, box) : undefined), [area, box])
+  const active = useRef(frame)
+  useLayoutEffect(() => {
+    active.current = frame
+    if (!frame || !map.current) return
+    const { longitude, latitude, zoom, padding } = frame.state
+    const view = map.current.getMap()
+    view
+      .stop()
+      .resize()
+      .jumpTo({ center: [longitude, latitude], zoom, padding })
+  }, [frame, heat])
   const constrain = useMemo(
-    () => (point: LngLat, zoom: number) => {
-      const [lon, lat] = restrictCenter(point.lng, point.lat)
-      return { center: new LngLat(lon, lat), zoom: Math.max(minZoom, Math.min(18, zoom)) }
+    () => (point: LngLat, z: number) => {
+      const pos = clampCity(active.current!, point.lng, point.lat, z)
+      const [lon, lat] = restrictCenter(pos.lon, pos.lat)
+      return { center: new LngLat(lon, lat), zoom: pos.zoom }
     },
-    [minZoom],
+    [],
   )
   const style = useMemo<StyleSpecification>(
     () => ({
@@ -110,44 +160,18 @@ export default function MapView({ city, stations, values, selected, choose, heat
             stations
               .filter((s) => values[s.id] != null)
               .map((s) => ({ ...s, value: values[s.id] })),
+            area,
           )
         : undefined,
-    [heat, values, stations],
+    [heat, values, stations, area],
   )
-  const state = useMemo(() => {
-    const x = stations.map((s) => s.lon),
-      y = stations.map((s) => s.lat)
-    const mobile = window.innerWidth <= 800
-    if (stations.length < 2)
-      return {
-        latitude: stations[0]?.lat ?? city.lat,
-        longitude: stations[0]?.lon ?? city.lon,
-        zoom: 11,
-      }
-    return {
-      bounds: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] as [
-        number,
-        number,
-        number,
-        number,
-      ],
-      fitBoundsOptions: {
-        maxZoom: 13,
-        padding: {
-          top: mobile ? 81 : 104,
-          right: mobile ? 56 : 80,
-          left: 48,
-          bottom: mobile ? 187 : 211,
-        },
-      },
-    }
-  }, [city, stations])
   return (
-    <div className="basemap" role="region" aria-label={t("forecast.map")}>
-      {gl && (
+    <div ref={container} className="basemap" role="region" aria-label={t("forecast.map")}>
+      {gl && frame && stations.length > 0 && (
         <MapGL
-          key={stations.length}
-          initialViewState={state}
+          ref={map}
+          initialViewState={frame.state}
+          onLoad={(e) => e.target.touchZoomRotate.disableRotation()}
           locale={{
             "Map.Title": t("forecast.map"),
             "Marker.Title": t("common.station"),
@@ -163,10 +187,10 @@ export default function MapView({ city, stations, values, selected, choose, heat
           }}
           dragRotate={false}
           pitchWithRotate={false}
-          maxBounds={countryBounds}
+          maxBounds={frame.bounds}
           transformConstrain={constrain}
           renderWorldCopies={false}
-          minZoom={minZoom}
+          minZoom={frame.state.zoom}
           maxPitch={0}
           maxZoom={18}
           attributionControl={{ compact: true }}

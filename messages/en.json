@@ -226,5 +226,31 @@
     "zoomOut": "Zoom out",
     "attribution": "Show map credits",
     "noTiles": "Base map unavailable"
+  },
+  "live": {
+    "tabigat": "Kazhydromet · Tabigat",
+    "airgradient-aai": "AirGradient · Almaty Air Initiative",
+    "airgradient-arai": "AirGradient · Arai",
+    "archive": "Astana · AirData.kz updates its hourly archive daily. Some hours may be missing.",
+    "resolution": "CAMS forecast · Open-Meteo · ≈45 km",
+    "fetched": "Forecast retrieved {minutes} min ago",
+    "archiveCredit": "Astana archive · AirData.kz, Global Shapers Almaty Hub",
+    "license": "We normalize readings to µg/m³, calculate AQI and interpolate between stations by distance. AirData.kz archives are for non-commercial use.",
+    "cams": "Copernicus Atmosphere Monitoring Service (CAMS) · Open-Meteo",
+    "ag": "AirGradient · Almaty Air Initiative, Arai",
+    "sharealike": "CC BY-SA 4.0",
+    "licence": "CC BY-NC 4.0",
+    "historyKey": "Cells show PM2.5 concentration. A hatched cell means no measurement for that hour.",
+    "collectText": "We retrieve recent Kazhydromet observations for Astana and AirGradient readings for Almaty and Karaganda.",
+    "predictText": "We show the next 48 hours of the CAMS air quality forecast via Open-Meteo.",
+    "chart": "Follow hourly changes in forecast PM2.5.",
+    "why": "Compare the station reading with the regional forecast.",
+    "a2": "We have not evaluated accuracy by city yet. Local conditions can differ from the forecast.",
+    "dbSource": "Astana readings come from Tabigat and its hourly archive from AirData.kz. AirGradient supplies data for Almaty and Karaganda. Open-Meteo provides the CAMS forecast.",
+    "sources": "We show the latest reading from each selected monitor within the last six hours, in local time. The home page uses the first available monitor. Astana’s archive is linked by station ID. Archived coordinates can differ from current ones.",
+    "modelText": "CAMS Global uses a grid of about 45 km. Neighbouring stations can share the same forecast. The line shows hourly estimates. This source provides no uncertainty interval. The suggested ventilation hour has the lowest expected concentration over the next 24 hours.",
+    "evalText": "Local performance has not yet been evaluated. We plan to compare each forecast against subsequent readings and a baseline that holds the latest observation constant.",
+    "current": "Latest observation",
+    "now": "Now"
   }
 }

@@ -57,7 +57,9 @@ it.runIf(process.env.TEST_DB === "true")(
         expect((await provider.stations(city.slug))[0].latest?.pm25).toBe(12.7)
         expect(await provider.history(id, forecast.issued_at, forecast.issued_at)).toHaveLength(1)
         const result = endpoints.forecast.parse(await provider.forecast(id))
-        expect(result?.drivers).toHaveLength(3)
+
+        if (!result || !("issued_at" in result)) throw Error("Expected a stored forecast")
+        expect(result.drivers).toHaveLength(3)
         expect((await provider.grid(city.slug, 24))[0].p50).toBe(result?.hours[24].p50)
         expect(endpoints.metrics.parse(await provider.metrics())[0].event_f1).toBe(0.6)
         throw rollback

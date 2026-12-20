@@ -16,7 +16,7 @@ import { useApi } from "@/lib/query"
 import { addDays, mean, daily, interval, csv, dayMs } from "@/lib/history"
 import { number, date, localDay } from "@/lib/format"
 import { air, concentration } from "@/lib/aqi"
-import { Reading, Category } from "../shared/Reading"
+import { categoryIcons, Reading } from "../shared/Reading"
 import { CityPicker, StationPicker } from "../shared/Pickers"
 import { Status } from "../shared/Status"
 import { breakpoints } from "@/config/aqi"
@@ -64,7 +64,7 @@ function Results({ rows, zone }: { rows: Observation[]; zone: string }) {
           <span className="muted small">{t("history.timezone", { zone })}</span>
         </div>
         <p className="muted small my-3" id="history-summary">
-          {summary}
+          {summary} {t("live.historyKey")}
         </p>
         <div className="heat-scroll">
           <table aria-label={t("history.heat")} aria-describedby="history-summary">
@@ -84,21 +84,20 @@ function Results({ rows, zone }: { rows: Observation[]; zone: string }) {
                   <th scope="row">{showDay(d.day)}</th>
                   {d.cells.map((pm, h) => {
                     if (pm == null) return <td key={h} aria-label={t("common.none")} />
-                    const { category, aqi, color } = air(pm)
+                    const { category, aqi } = air(pm)
                     const label = `${showDay(d.day)} · ${number(l, h)}:00 · ${number(l, concentration(pm), 1)} ${t("common.unit")} · ${number(l, aqi)} ${t("common.aqi")} · ${t("categories." + category)}`
                     return (
                       <td key={h}>
                         <button
-                          style={{
-                            backgroundColor: color,
-                            opacity: 0.6 + 0.4 * Math.min(1, aqi / 150),
-                          }}
+                          className={"level-" + category}
                           aria-label={label}
                           title={label}
                           onClick={() => setActive(label)}
                           onMouseEnter={() => setActive(label)}
                           onFocus={() => setActive(label)}
-                        />
+                        >
+                          {number(l, concentration(pm), 1)}
+                        </button>
                       </td>
                     )
                   })}
@@ -111,9 +110,17 @@ function Results({ rows, zone }: { rows: Observation[]; zone: string }) {
           {active || <Reading value={rows[rows.length - 1].pm25} />}
         </p>
         <div className="flex gap-2 flex-wrap mt-3">
-          {breakpoints.map((b) => (
-            <Category key={b.category} value={b.min} />
-          ))}
+          {breakpoints.map((b) => {
+            const Icon = categoryIcons[b.category]
+            return (
+              <span key={b.category} className="heat-label">
+                <span className={"level-" + b.category}>
+                  <Icon aria-hidden size={16} />
+                </span>
+                {t("categories." + b.category)}
+              </span>
+            )
+          })}
         </div>
       </section>
       <figure className="card" aria-describedby="history-summary">
@@ -234,6 +241,8 @@ function Range({ zone, station }: { zone: string; station: number }) {
   )
 }
 export function History() {
+  const t = useTranslations(),
+    locale = useLocale()
   const [id, setId] = useState(0)
   const { cities, city } = useCity()
   const stations = useApi("stations", { city: city?.slug ?? "" }, !!city)
@@ -256,6 +265,11 @@ export function History() {
           <Status query={stations} empty={stations.isSuccess} />
         )}
       </div>
+      {station && ["tabigat", "airgradient-aai", "airgradient-arai"].includes(station.source) && (
+        <a className="small link" href={`/${locale}/about#sources`}>
+          {t(station.source === "tabigat" ? "live.archive" : "live." + station.source)}
+        </a>
+      )}
       {station && <Range key={city.id} station={station.id} zone={city.timezone} />}
     </>
   )

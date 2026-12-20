@@ -12,14 +12,28 @@ import {
 } from "recharts"
 import { useLocale, useTranslations } from "next-intl"
 import { air } from "@/lib/aqi"
-import type { Point } from "@/lib/contracts"
+import { predicted } from "@/lib/forecast"
+import type { PredictionPoint } from "@/lib/contracts"
 import { date, stamp, number } from "@/lib/format"
 import { Reading } from "../shared/Reading"
-export function ForecastChart({ hours, h, zone }: { hours: Point[]; h: number; zone: string }) {
+export function ForecastChart({
+  hours,
+  h,
+  zone,
+}: {
+  hours: PredictionPoint[]
+  h: number
+  zone: string
+}) {
   const t = useTranslations(),
     l = useLocale()
-  const data = hours.map((p) => ({ ...p, band: [p.p10, p.p90] }))
-  const values = hours.map((p) => p.p50)
+  const banded = "p10" in hours[0]
+  const data = hours.map((p) => ({
+    ...p,
+    estimate: predicted(p),
+    band: "p10" in p ? [p.p10, p.p90] : undefined,
+  }))
+  const values = hours.map(predicted)
   return (
     <figure aria-describedby="forecast-summary">
       <figcaption>
@@ -28,8 +42,14 @@ export function ForecastChart({ hours, h, zone }: { hours: Point[]; h: number; z
           <span>
             {t("common.pm")} · {t("common.unit")}
           </span>
-          <span className="band-key" />
-          {t("forecast.band")}
+          {banded ? (
+            <>
+              <span className="band-key" />
+              {t("forecast.band")}
+            </>
+          ) : (
+            <span>{t("live.resolution")}</span>
+          )}
         </div>
       </figcaption>
       <p id="forecast-summary" className="sr-only">
@@ -59,15 +79,17 @@ export function ForecastChart({ hours, h, zone }: { hours: Point[]; h: number; z
               axisLine={false}
               tick={{ fontSize: 12, fill: "var(--sub)" }}
             />
-            <Area
-              dataKey="band"
-              fill="var(--accent)"
-              fillOpacity={0.16}
-              stroke="none"
-              isAnimationActive={false}
-            />
+            {banded && (
+              <Area
+                dataKey="band"
+                fill="var(--accent)"
+                fillOpacity={0.16}
+                stroke="none"
+                isAnimationActive={false}
+              />
+            )}
             <Line
-              dataKey="p50"
+              dataKey="estimate"
               type="monotone"
               stroke="var(--accent)"
               dot={false}
@@ -83,12 +105,14 @@ export function ForecastChart({ hours, h, zone }: { hours: Point[]; h: number; z
                   <div className="card p-3 small">
                     <strong>{date(l, zone, p.target_ts, stamp)}</strong>
                     <p>
-                      <Reading value={p.p50} />
+                      <Reading value={predicted(p)} />
                     </p>
-                    <p>
-                      {t("forecast.band")} · {number(l, p.p10, 1)}–{number(l, p.p90, 1)}{" "}
-                      {t("common.unit")}
-                    </p>
+                    {"p10" in p && (
+                      <p>
+                        {t("forecast.band")} · {number(l, p.p10, 1)}–{number(l, p.p90, 1)}{" "}
+                        {t("common.unit")}
+                      </p>
+                    )}
                   </div>
                 ) : null
               }}
@@ -100,9 +124,11 @@ export function ForecastChart({ hours, h, zone }: { hours: Point[]; h: number; z
         {hours.map((p) => (
           <span
             key={p.horizon_h}
-            style={{ background: air(p.p50).color }}
+            style={{ background: air(predicted(p)).color }}
             title={
-              date(l, zone, p.target_ts, stamp) + " · " + t("categories." + air(p.p50).category)
+              date(l, zone, p.target_ts, stamp) +
+              " · " +
+              t("categories." + air(predicted(p)).category)
             }
           />
         ))}

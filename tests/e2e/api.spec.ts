@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { endpoints, envelope, failure } from "../../lib/contracts"
+test.skip(process.env.DATA_PROVIDER !== "mock", "Deterministic scenarios require a mock build")
 test("API contract and invalid params", async ({ request }) => {
   const urls = {
     cities: "",

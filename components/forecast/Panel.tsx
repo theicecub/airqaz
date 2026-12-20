@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Share2, Wind, TrendingUp, TrendingDown, Check } from "lucide-react"
 import { useApi, nameOf } from "@/lib/query"
 import { air } from "@/lib/aqi"
-import { bestHour } from "@/lib/forecast"
+import { bestHour, predicted, forecastTime } from "@/lib/forecast"
 import { date, stamp, number, HOUR } from "@/lib/format"
 import { Category, Reading } from "../shared/Reading"
 import { Status } from "../shared/Status"
@@ -72,7 +72,7 @@ export function Panel({
   }, [])
   const f = q.data,
     latest = station.latest
-  const age = f ? now - Date.parse(f.issued_at) : 0,
+  const age = f ? now - Date.parse(forecastTime(f)) : 0,
     stale = age > 6 * HOUR
   const old = latest && now - Date.parse(latest.ts) > 6 * HOUR
   const best = f && bestHour(f.hours, now)
@@ -88,7 +88,7 @@ export function Panel({
       setCopied(url.href)
     }
   }
-  const selected = h === 0 ? latest?.pm25 : f?.hours[h].p50
+  const selected = h === 0 ? latest?.pm25 : f ? predicted(f.hours[h]) : undefined
   return (
     <>
       <section>
@@ -138,10 +138,17 @@ export function Panel({
         ) : (
           <Status empty />
         )}
+        {["tabigat", "airgradient-aai", "airgradient-arai"].includes(station.source) && (
+          <a href={`/${l}/about#sources`} className="small link">
+            {t("live." + station.source)}
+          </a>
+        )}
         {f && (
           <p className="small muted mt-2">
-            {t("forecast.updated", { minutes: number(l, Math.max(0, Math.floor(age / 60000))) })} ·{" "}
-            {date(l, zone, f.issued_at, stamp)}
+            {t("retrieved_at" in f ? "live.fetched" : "forecast.updated", {
+              minutes: number(l, Math.max(0, Math.floor(age / 60000))),
+            })}{" "}
+            · {date(l, zone, forecastTime(f), stamp)}
           </p>
         )}
         {(old || stale) && <strong role="alert">{t("forecast.stale")}</strong>}
@@ -152,15 +159,15 @@ export function Panel({
             {h > 0 && (
               <div className="highlight mb-4">
                 <strong>{date(l, zone, f.hours[h].target_ts, stamp)}</strong> ·{" "}
-                <Reading value={f.hours[h].p50} />
+                <Reading value={predicted(f.hours[h])} />
                 <div className="mt-1">
-                  <Category value={f.hours[h].p50} />
+                  <Category value={predicted(f.hours[h])} />
                 </div>
               </div>
             )}
             <ForecastChart hours={f.hours} zone={zone} h={h} />
           </section>
-          {!!f.drivers.length && (
+          {"drivers" in f && !!f.drivers.length && (
             <section>
               <h3>{t("forecast.why")}</h3>
               {f.drivers.map((d) => (
@@ -194,8 +201,8 @@ export function Panel({
               {date(l, zone, best.target_ts, stamp)}–
               {date(l, zone, Date.parse(best.target_ts) + HOUR)}
             </div>
-            <Reading value={best.p50} />
-            {air(best.p50).aqi > 100 && <p className="mt-2">{t("forecast.ventWarn")}</p>}
+            <Reading value={predicted(best)} />
+            {air(predicted(best)).aqi > 100 && <p className="mt-2">{t("forecast.ventWarn")}</p>}
           </div>
         </section>
       )}

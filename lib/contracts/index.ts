@@ -80,11 +80,30 @@ export const batch = z.strictObject({
   model_metrics: z.array(metric),
 })
 export const gridValue = point.extend({ station_id: id, issued_at: timestamp })
+// Live CAMS gives deterministic PM2.5 only. Keep the pipeline quantile contract strict.
+export const camsPoint = z.strictObject({
+  target_ts: timestamp,
+  horizon_h: horizon,
+  pm25: positive,
+})
+const origin = { station_id: id, model_version: z.literal("cams-global"), retrieved_at: timestamp }
+export const camsForecast = z
+  .strictObject({ ...origin, hours: z.array(camsPoint).length(49) })
+  .refine((f) =>
+    f.hours.every(
+      (p, i) =>
+        p.horizon_h === i &&
+        Date.parse(p.target_ts) === Math.floor(Date.parse(f.retrieved_at) / HOUR) * HOUR + i * HOUR,
+    ),
+  )
+const camsGrid = camsPoint.extend(origin)
+export type Prediction = Forecast | z.infer<typeof camsForecast>
+export type PredictionPoint = Point | z.infer<typeof camsPoint>
 export const endpoints = {
   cities: z.array(city),
   stations: z.array(stationLatest),
-  forecast: forecast.nullable(),
-  "forecast/grid": z.array(gridValue),
+  forecast: z.union([forecast, camsForecast]).nullable(),
+  "forecast/grid": z.array(z.union([gridValue, camsGrid])),
   history: z.array(observation),
   metrics: z.array(metric),
 }

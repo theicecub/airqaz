@@ -1,8 +1,8 @@
 import type {
   City,
   Latest,
-  Forecast,
-  GridValue,
+  Prediction,
+  Output,
   Observation,
   Metric,
   Station,
@@ -11,8 +11,8 @@ import { air } from "@/lib/aqi"
 export interface DataProvider {
   cities(): Promise<City[]>
   stations(city: string): Promise<Latest[]>
-  forecast(id: number): Promise<Forecast | null>
-  grid(city: string, h: number): Promise<GridValue[]>
+  forecast(id: number): Promise<Prediction | null>
+  grid(city: string, h: number): Promise<Output<"forecast/grid">>
   history(id: number, from: string, to: string): Promise<Observation[]>
   metrics(): Promise<Metric[]>
 }

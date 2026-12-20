@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { pageMetadata, type PageProps } from "@/lib/seo"
-import { demo, APP_NAME, contact, github } from "@/config/site"
+import { demo, live, APP_NAME, contact, github } from "@/config/site"
 import { Footer } from "@/components/shared/Footer"
 import "../article.css"
 export const generateMetadata = pageMetadata("about")
@@ -16,12 +16,48 @@ export default async function About({ params }: PageProps) {
           <h2>{t("about.sources")}</h2>
           <p>{t(demo ? "home.demoSource" : "home.dbSource")}</p>
           <ul className="list-disc pl-6 space-y-2">
-            <li>
-              {t("about.stations")} · {t("home.pending")}
-            </li>
-            <li>
-              {t("about.weather")} · {t("home.pending")}
-            </li>
+            {live ? (
+              <>
+                <li>
+                  <a className="link" href="https://tabigat.gov.kz/">
+                    {t("live.tabigat")}
+                  </a>
+                </li>
+                <li>
+                  <a className="link" href="https://www.airgradient.com/air-quality-api">
+                    {t("live.ag")}
+                  </a>{" "}
+                  ·{" "}
+                  <a className="link" href="https://creativecommons.org/licenses/by-sa/4.0/">
+                    {t("live.sharealike")}
+                  </a>
+                </li>
+                <li>
+                  <a className="link" href="https://github.com/qazybekb/AirDatakz-OpenData">
+                    {t("live.archiveCredit")}
+                  </a>{" "}
+                  ·{" "}
+                  <a className="link" href="https://creativecommons.org/licenses/by-nc/4.0/">
+                    {t("live.licence")}
+                  </a>
+                </li>
+                <li>
+                  <a className="link" href="https://open-meteo.com/en/docs/air-quality-api">
+                    {t("live.cams")}
+                  </a>
+                </li>
+                <li>{t("live.license")}</li>
+              </>
+            ) : (
+              <>
+                <li>
+                  {t("about.stations")} · {t("home.pending")}
+                </li>
+                <li>
+                  {t("about.weather")} · {t("home.pending")}
+                </li>
+              </>
+            )}
             <li>
               <a className="link" href="https://www.openstreetmap.org/copyright">
                 {t("about.osm")}

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+test.skip(process.env.DATA_PROVIDER !== "mock", "Deterministic scenarios require a mock build")
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error

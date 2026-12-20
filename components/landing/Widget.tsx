@@ -8,11 +8,12 @@ import { air, concentration } from "@/lib/aqi"
 import { Status } from "../shared/Status"
 import { Reading, Category } from "../shared/Reading"
 import { useEffect, useRef } from "react"
-import type { Point } from "@/lib/contracts"
-function Trend({ hours }: { hours: Point[] }) {
+import { predicted, forecastTime } from "@/lib/forecast"
+import type { PredictionPoint } from "@/lib/contracts"
+function Trend({ hours }: { hours: PredictionPoint[] }) {
   const t = useTranslations(),
     l = useLocale()
-  const values = hours.map((p) => p.p50),
+  const values = hours.map(predicted),
     max = Math.max(...values),
     min = Math.min(...values)
   const y = (v: number) => 59 - (49 * (v - min)) / Math.max(max - min, 1)
@@ -120,19 +121,22 @@ export function Widget() {
         </b>{" "}
         · {nameOf(station, l)}
       </div>
-      {prediction.data && Date.now() - Date.parse(prediction.data.issued_at) > 6 * HOUR ? (
+      {prediction.data && Date.now() - Date.parse(forecastTime(prediction.data)) > 6 * HOUR ? (
         <p className="my-6" role="alert">
           {t("forecast.stale")}
         </p>
       ) : prediction.data ? (
         <>
           <Trend hours={prediction.data.hours} />
+          {"retrieved_at" in prediction.data && (
+            <div className="muted small mb-2">{t("live.resolution")}</div>
+          )}
           <div className="tomorrow">
             <div className="flex gap-2 items-center">
               <Sunrise color="var(--accent)" size={19} />
               {t("home.tomorrow")}
             </div>
-            {morning ? <Reading value={morning.p50} /> : t("common.none")}
+            {morning ? <Reading value={predicted(morning)} /> : t("common.none")}
           </div>
         </>
       ) : (

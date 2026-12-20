@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { MockProvider } from "@/lib/data/mock"
-import { endpoints } from "@/lib/contracts"
+import { endpoints, forecast, gridValue } from "@/lib/contracts"
 import { HOUR } from "@/lib/format"
 const time = Date.parse("2026-01-10T14:00:00Z")
 const db = new MockProvider(() => time)
@@ -12,13 +12,13 @@ describe("cities", () => {
     for (const city of cities) {
       const rows = endpoints.stations.parse(await db.stations(city.slug))
       expect(rows).toHaveLength(9)
-      const grid = endpoints["forecast/grid"].parse(await db.grid(city.slug, 24))
+      const grid = gridValue.array().parse(await db.grid(city.slug, 24))
       expect(grid.map((p) => p.station_id)).toEqual(rows.map((r) => r.id))
       for (const row of rows) {
         expect(row.city_id).toBe(city.id)
         ids.add(row.id)
         expect(row.latest?.station_id).toBe(row.id)
-        const f = endpoints.forecast.parse(await db.forecast(row.id))
+        const f = forecast.parse(await db.forecast(row.id))
         expect(f?.hours[0].p50).toBe(row.latest?.pm25)
         expect(f?.hours[24].p50).toBe(grid.find((p) => p.station_id === row.id)?.p50)
       }

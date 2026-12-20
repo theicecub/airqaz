@@ -356,3 +356,91 @@
     font-size: 2.5rem;
   }
 }
+/* Short viewports need a full disk between the two rows of controls. */
+@media (max-width: 800px) and (max-height: 710px) {
+  .dashboard {
+    --rest: 22%;
+  }
+  .map-controls {
+    top: 6px;
+  }
+  .timeline {
+    bottom: 43px;
+    padding: 6px 13px 4px;
+    line-height: 1.4;
+  }
+  .timeline input {
+    margin: 0 auto;
+  }
+  .timeline .small {
+    font-size: 0.75rem;
+  }
+  .timeline .ticks {
+    margin-inline: -6px;
+  }
+  .ticks button {
+    min-height: 28px;
+  }
+  .pin {
+    height: 27px;
+    min-width: 27px;
+    font-size: 11px;
+    border-width: 2px;
+  }
+  .pin svg {
+    width: 11px;
+    height: 11px;
+    right: -4px;
+    bottom: -3px;
+  }
+}
+@media (max-width: 380px) {
+  .map-controls,
+  .timeline {
+    left: 6px;
+    right: 6px;
+  }
+  .switch {
+    padding: 3px;
+  }
+  .switch button {
+    padding: 8px 4px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .map-controls select {
+    width: 35%;
+    padding-left: 4px !important;
+    font-size: 0.79rem !important;
+  }
+  .timeline .small {
+    font-size: 0.75rem;
+  }
+  .ticks button {
+    font-size: 0.69rem;
+    white-space: nowrap;
+  }
+  .timeline .moment {
+    font-size: 0.72rem;
+  }
+  .timeline {
+    padding-inline: 12px;
+  }
+}
+@media (min-width: 801px) and (max-height: 660px) {
+  .map-controls {
+    top: 10px;
+  }
+  .timeline {
+    padding: 8px 20px;
+    bottom: 32px;
+  }
+  .timeline input {
+    margin: 2px auto;
+  }
+  .pin {
+    height: 32px;
+    min-width: 32px;
+    font-size: 13px;
+  }
+}

@@ -8,7 +8,7 @@ import { Status } from "../shared/Status"
 import { CityPicker } from "../shared/Pickers"
 import { useApi } from "@/lib/query"
 import { date, number, stamp } from "@/lib/format"
-import { horizons } from "@/lib/forecast"
+import { horizons, predicted } from "@/lib/forecast"
 import { defaultCity } from "@/config/site"
 import { useCity } from "../shared/CityNavigation"
 import { Panel } from "./Panel"
@@ -28,8 +28,10 @@ export function Dashboard() {
   const hour = horizons[index]
   const stations = useApi("stations", { city: slug }, !!city)
   const station =
-    stations.data?.find((s) => s.id === Number(search.get("station"))) ?? stations.data?.[0]
-  const grid = useApi("forecast/grid", { city: slug, h: hour }, !!city)
+    stations.data?.find((s) => s.id === Number(search.get("station"))) ??
+    stations.data?.find((s) => s.latest) ??
+    stations.data?.[0]
+  const grid = useApi("forecast/grid", { city: slug, h: hour }, !!city && hour > 0)
   function update(id: number, offset: number, city = slug) {
     const query = new URLSearchParams()
     if (city !== defaultCity) query.set("city", city)
@@ -46,7 +48,7 @@ export function Dashboard() {
       })
     else
       grid.data?.forEach((p) => {
-        values[p.station_id] = p.p50
+        values[p.station_id] = predicted(p)
       })
     return values
   }, [hour, stations.data, grid.data])
@@ -57,7 +59,10 @@ export function Dashboard() {
   const time = ts && city ? date(l, city.timezone, ts, stamp) : ""
   if (!city || !cities.data) return <Status query={cities} empty={cities.isSuccess} />
   return (
-    <div className="dashboard" style={{ "--sheet": height + "%" } as React.CSSProperties}>
+    <div
+      className="dashboard"
+      style={{ "--sheet": height === 31 ? "var(--rest,31%)" : height + "%" } as React.CSSProperties}
+    >
       <section className="map-pane">
         <MapView
           key={slug}
@@ -83,7 +88,15 @@ export function Dashboard() {
         </div>
         <div className="timeline card">
           {hour > 0 && !grid.data?.length && <Status query={grid} empty={grid.isSuccess} />}
-          {heat && <p className="small muted">{t("forecast.est")}</p>}
+          {(heat || (hour > 0 && grid.data?.some((p) => "pm25" in p))) && (
+            <p className="small muted">
+              {t(
+                hour > 0 && grid.data?.some((p) => "pm25" in p)
+                  ? "live.resolution"
+                  : "forecast.est",
+              )}
+            </p>
+          )}
           <div aria-live="polite" className="moment">
             <b className="flex items-center gap-2">
               <Clock3 size={17} />
@@ -123,7 +136,11 @@ export function Dashboard() {
           }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
-            drag.current = { y: e.clientY, height }
+            const panel = e.currentTarget.parentElement!
+            drag.current = {
+              y: e.clientY,
+              height: (panel.clientHeight * 100) / panel.parentElement!.clientHeight,
+            }
           }}
           onPointerMove={(e) => {
             if (drag.current) {

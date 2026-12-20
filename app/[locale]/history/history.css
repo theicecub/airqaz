@@ -112,3 +112,69 @@
     padding-block: 28px;
   }
 }
+
+/* Same swatches on both themes. Foreground contrast is checked independently. */
+.history .level-good {
+  background: #17855e;
+  color: white;
+}
+.history .level-moderate {
+  background: #ffdf5a;
+  color: #332700;
+}
+.history .level-sensitive {
+  background: #ff902e;
+  color: #351900;
+}
+.history .level-unhealthy {
+  background: #c9243a;
+  color: white;
+}
+.history .level-very {
+  background: #7041ad;
+  color: white;
+}
+.history .level-hazardous {
+  background: #381423;
+  color: white;
+}
+.heat-scroll button {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0 2px;
+}
+.heat-scroll button:focus-visible,
+.heat-scroll button:hover {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  position: relative;
+}
+.heat-scroll td:empty {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--bg),
+    var(--bg) 4px,
+    var(--line) 4px,
+    var(--line) 5px
+  );
+}
+.heat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  margin-right: 8px;
+}
+.heat-label span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px #ffffff40;
+}
+[data-theme="dark"] .history .level-hazardous {
+  background: #601937;
+  box-shadow: inset 0 0 0 1px #bf6488;
+}
