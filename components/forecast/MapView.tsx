@@ -31,7 +31,8 @@ function raster(samples: Sample[], extent: NonNullable<ReturnType<typeof heatExt
   if (samples.length < 2) return
   const { cx, cy, radius, coordinates } = extent
   const canvas = document.createElement("canvas")
-  const n = 192
+  // Keep category boundaries smooth when the image is enlarged on the map.
+  const n = 512
   canvas.width = canvas.height = n
   const ctx = canvas.getContext("2d")
   if (!ctx) return
@@ -198,7 +199,12 @@ export default function MapView({ city, stations, values, selected, choose, heat
           <NavigationControl showCompass={false} position="top-right" />
           {layer && (
             <Source id="interpolation" type="image" {...layer}>
-              <Layer beforeId="outside" type="raster" id="idw" paint={{ "raster-opacity": 0.57 }} />
+              <Layer
+                beforeId="outside"
+                type="raster"
+                id="idw"
+                paint={{ "raster-opacity": 0.57, "raster-resampling": "linear" }}
+              />
             </Source>
           )}
           {stations.map((s) => {
