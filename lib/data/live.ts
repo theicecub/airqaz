@@ -126,6 +126,54 @@ export function parseCams(sites: Station[], data: unknown, now: number) {
     })
   })
 }
+/** Adjust the coarse regional model to the recent level and daily pattern at one site. */
+export function calibrateCams(
+  forecast: ReturnType<typeof parseCams>[number],
+  history: Observation[],
+  current: Observation | null,
+) {
+  if (!history.length && !current) return forecast
+
+  const rows = history
+    .filter((row) => row.station_id === forecast.station_id && Number.isFinite(row.pm25))
+    .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))
+  const recent = rows.filter((row) => Date.parse(row.ts) >= Date.parse(forecast.retrieved_at) - 24 * HOUR)
+  const avg = (values: Observation[]) =>
+    values.length ? values.reduce((sum, row) => sum + row.pm25, 0) / values.length : null
+  const dayMean = avg(recent) ?? avg(rows)
+  const latest = current ?? rows.at(-1) ?? null
+  if (dayMean == null && !latest) return forecast
+
+  // A robust station level combines the latest reading with the last day's mean.
+  const localLevel = latest && dayMean != null ? latest.pm25 * 0.65 + dayMean * 0.35 : latest?.pm25 ?? dayMean!
+  const residual = localLevel - forecast.hours[0].pm25
+  const hourBuckets = new Map<number, number[]>()
+  for (const row of rows) {
+    const age = Date.parse(forecast.retrieved_at) - Date.parse(row.ts)
+    if (age < 0 || age > 14 * 24 * HOUR) continue
+    const hour = new Date(row.ts).getUTCHours()
+    hourBuckets.set(hour, [...(hourBuckets.get(hour) ?? []), row.pm25])
+  }
+  const hourMeans = new Map(Array.from(hourBuckets, ([hour, values]) => [
+    hour,
+    values.reduce((sum, value) => sum + value, 0) / values.length,
+  ]))
+  const profileMean = hourMeans.size
+    ? Array.from(hourMeans.values()).reduce((sum, value) => sum + value, 0) / hourMeans.size
+    : null
+
+  return {
+    ...forecast,
+    hours: forecast.hours.map((point) => {
+      const hour = new Date(point.target_ts).getUTCHours()
+      const diurnal = profileMean == null ? 0 : (hourMeans.get(hour) ?? profileMean) - profileMean
+      const persistence = residual * Math.exp(-point.horizon_h / 18)
+      const localPattern = diurnal * 0.35 * Math.exp(-point.horizon_h / 36)
+      const anchored = point.horizon_h === 0 && latest ? latest.pm25 : point.pm25 + persistence + localPattern
+      return { ...point, pm25: Math.max(0, Math.round(anchored * 10) / 10) }
+    }),
+  }
+}
 type Reader = (url: string) => Promise<unknown>
 export class LiveProvider implements DataProvider {
   constructor(
@@ -152,7 +200,19 @@ export class LiveProvider implements DataProvider {
       lon = stations.map((s) => s.lon).join(",")
     const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5&forecast_days=4&domains=cams_global&timeformat=unixtime`
     const request = this.read(url)
-      .then((data) => parseCams(stations, data, now))
+      .then(async (data) => {
+        const raw = parseCams(stations, data, now)
+        const from = new Date(now - 14 * 24 * HOUR).toISOString()
+        const to = new Date(now).toISOString()
+        const [currentReadings, histories] = await Promise.all([
+          this.read(stationUrl({ city, stations })).then((latest) => parseStations({ city, stations }, latest, now)).catch(() => []),
+          Promise.all(stations.map((station) => this.history(station.id, from, to).catch(() => []))),
+        ])
+        const current = new Map(currentReadings.map((station) => [station.id, station.latest]))
+        return raw.map((forecast, index) =>
+          calibrateCams(forecast, histories[index], current.get(forecast.station_id) ?? null),
+        )
+      })
       .catch((e: unknown) => {
         this.cache.delete(city.slug)
         throw e
