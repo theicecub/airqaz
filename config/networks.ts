@@ -25,19 +25,12 @@ const karaganda: Site[] = [
 // Keep WFS station IDs separate from local demonstration and AirGradient IDs.
 export const tabigatBase = 1000000
 const astana: Site[] = [
-  [14, 51.1579, 71.4147],
-  [9, 51.1571, 71.4724],
-  [7, 51.1232, 71.4844],
-  [8, 51.1854, 71.3451],
-  [12, 51.1728, 71.4873],
-].map(([id, lat, lon]) => [
-  tabigatBase + id,
-  lat,
-  lon,
-  `Қазгидромет · ID ${id}`,
-  `Казгидромет · ID ${id}`,
-  `Kazhydromet · ID ${id}`,
-])
+  [tabigatBase + 14, 51.1579, 71.4147, "Сарыарқа", "Сарыарка", "Saryarka"],
+  [tabigatBase + 9, 51.1571, 71.4724, "Шығыс орталығы", "Восточный центр", "Eastern Center"],
+  [tabigatBase + 7, 51.1232, 71.4844, "Сарайшық", "Сарайшык", "Sarayshyq"],
+  [tabigatBase + 8, 51.1854, 71.3451, "Агроқалашық", "Агропосёлок", "Agrosettlement"],
+  [tabigatBase + 12, 51.1728, 71.4873, "Өндіріс", "Производство", "Production"],
+]
 const locations: Record<string, Site[]> = { astana, almaty, karaganda }
 export const cities = initialCities.map((c, i) => ({ ...c, id: i + 1 }))
 export const networks = cities.map((city) => ({

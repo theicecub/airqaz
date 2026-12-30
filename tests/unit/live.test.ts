@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { networks } from "@/config/networks"
+import { networks, tabigatBase } from "@/config/networks"
 import { HOUR } from "@/lib/format"
 import { parseStations, LiveProvider, parseCams } from "@/lib/data/live"
 import { parseArchive } from "@/lib/data/archive"
@@ -9,6 +9,21 @@ const now = Date.parse("2026-12-20T14:00:00Z")
 const iso = (n = 0) => new Date(now + n * HOUR).toISOString()
 const [astana, almaty, karaganda] = networks
 describe("public monitoring feeds", () => {
+  it("provides localized names for Astana stations", () => {
+    const names = Object.fromEntries(
+      astana.stations.map((station) => [
+        station.id - tabigatBase,
+        [station.name_kk, station.name_ru, station.name_en],
+      ]),
+    )
+    expect(names).toEqual({
+      14: ["Сарыарқа", "Сарыарка", "Saryarka"],
+      9: ["Шығыс орталығы", "Восточный центр", "Eastern Center"],
+      7: ["Сарайшық", "Сарайшык", "Sarayshyq"],
+      8: ["Агроқалашық", "Агропосёлок", "Agrosettlement"],
+      12: ["Өндіріс", "Производство", "Production"],
+    })
+  })
   it("converts only the PM2.5 field from mg/m³ and ignores unrelated sites, stale, absent and future values", () => {
     const post = (p: number | null, h = 0, id = 14) => ({
       geometry: { type: "Point", coordinates: [71.4147, 51.1579] },
