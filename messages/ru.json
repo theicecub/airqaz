@@ -232,7 +232,7 @@
     "airgradient-aai": "AirGradient · Almaty Air Initiative",
     "airgradient-arai": "AirGradient · Arai",
     "archive": "Астана · Почасовой архив AirData.kz обновляется ежедневно. Возможны пропуски.",
-    "resolution": "Прогноз CAMS · Open-Meteo · ≈45 км",
+    "resolution": "Прогноз CAMS · Open-Meteo",
     "fetched": "Прогноз загружен {minutes} мин назад",
     "archiveCredit": "Архив Астаны · AirData.kz, Global Shapers Almaty Hub",
     "license": "Мы приводим единицы к мкг/м³, рассчитываем AQI и оцениваем значения между станциями по расстоянию. Архив AirData.kz доступен для некоммерческого использования.",
